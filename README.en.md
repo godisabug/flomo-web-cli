@@ -148,6 +148,7 @@ flomo-web search "keyword" --json
 
 ```bash
 flomo-web sync --page-size 200 --max-pages 50
+flomo-web sync --resume  # After max_pages, same account only. Start fresh after changing accounts.
 flomo-web sync --json
 ```
 

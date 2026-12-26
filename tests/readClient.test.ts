@@ -187,3 +187,19 @@ it("requires progress on full pages and distinguishes the page budget from the e
   Reflect.deleteProperty(row, "updated_at");
   await expect(read.syncAll({ pageSize: 1 })).rejects.toMatchObject({ code: "PARSER_FAILED" });
 });
+
+it("resumes a bounded sync at its last raw row and retains the first page", async () => {
+  const client = new BearerFlomoReadClient(config, {
+    requestJson: async (endpoint: string) => {
+      const cursor = new URL(endpoint,config.baseUrl).searchParams.get("latest_slug");
+      return { data: cursor === "first"
+        ? [{slug:"second",content:"two",updated_at:1710000200}]
+        : [{slug:"first",content:"one",updated_at:1710000100}] };
+    }
+  } as unknown as FlomoHttpClient);
+  const first = await client.syncAll({pageSize:1,maxPages:1});
+  expect(first.stopReason).toBe("max_pages");
+  const second = await client.syncAll({pageSize:2,resume:{cursor:first.nextCursor!,items:first.items}});
+  expect(second.stopReason).toBe("end");
+  expect(second.items.map(m=>m.slug)).toEqual(["first","second"]);
+});

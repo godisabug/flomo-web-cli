@@ -8,6 +8,7 @@ export interface MemoPageCursor {
 }
 
 export interface SyncNotesOptions {
+  resume?: { cursor: MemoPageCursor; items: readonly Memo[] };
   pageSize?: number;
   maxPages?: number;
 }

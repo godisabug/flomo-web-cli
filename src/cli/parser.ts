@@ -40,6 +40,7 @@ export function createProgram(onCommand?: (command: ParsedCommand) => void): Com
     .description("Sync flomo memos into the local cache.")
     .option("--authorization <authorization>", "flomo Authorization header override.")
     .option("--page-size <number>", "Page size for sync requests.", parsePositiveInteger, 200)
+    .option("--resume", "Continue the partial cache for the same account.")
     .option("--max-pages <number>", "Maximum number of pages to sync.", parsePositiveInteger, 50)
     .option("--json", "Print JSON output.", false)
     .action((options: Record<string, unknown>) => {

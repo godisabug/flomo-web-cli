@@ -1,17 +1,24 @@
-import { writeNoteCache } from "../cache/noteCache.js";
+import { FlomoRequestError } from "../core/errors.js";
+import { readNoteCache, writeNoteCache } from "../cache/noteCache.js";
 import { formatSyncResult } from "../formatters/human.js";
 import { formatJson } from "../formatters/json.js";
 import type { CommandContext, CommandResult } from "./types.js";
 import { ok } from "./types.js";
 
 export interface SyncCommandOptions {
+  resume?: boolean;
   json?: boolean;
   pageSize?: number;
   maxPages?: number;
 }
 
 export async function runSyncCommand(context: CommandContext, options: SyncCommandOptions): Promise<CommandResult> {
+  const previous = options.resume ? await readNoteCache(context.cachePath) : undefined;
+  if (previous && (previous.complete || !previous.nextCursor)) {
+    throw new FlomoRequestError("BAD_REQUEST", "当前缓存没有待续读的分页。");
+  }
   const result = await context.readClient.syncAll({
+    ...(previous?.nextCursor ? { resume: { cursor: previous.nextCursor, items: previous.items } } : {}),
     pageSize: options.pageSize,
     maxPages: options.maxPages
   });

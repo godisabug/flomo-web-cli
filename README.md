@@ -148,6 +148,7 @@ flomo-web search "keyword" --json
 
 ```bash
 flomo-web sync --page-size 200 --max-pages 50
+flomo-web sync --resume  # 仅在 max_pages 后续读同一账号的缓存，切换账号后请重新同步
 flomo-web sync --json
 ```
 

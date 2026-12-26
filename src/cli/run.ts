@@ -115,6 +115,7 @@ async function dispatch(command: ParsedCommand): Promise<CommandResult> {
       return runSyncCommand(context, {
         json: booleanOption(command.options.json),
         pageSize: numberOption(command.options.pageSize),
+        resume: booleanOption(command.options.resume),
         maxPages: numberOption(command.options.maxPages)
       });
     case "get":

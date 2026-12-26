@@ -59,8 +59,9 @@ export class BearerFlomoReadClient implements FlomoReadClient {
   async syncAll(options: SyncNotesOptions = {}): Promise<SyncNotesResult> {
     const pageSize = normalizeBoundedInteger(options.pageSize, DEFAULT_SYNC_PAGE_SIZE, MAX_SYNC_PAGE_SIZE);
     const maxPages = normalizeBoundedInteger(options.maxPages, DEFAULT_SYNC_MAX_PAGES, MAX_SYNC_MAX_PAGES);
-    const bySlug = new Map<string, Memo>();
-    let cursor: MemoPageCursor | undefined = { latestUpdatedAt: 0, latestSlug: "" };
+    const bySlug = new Map<string, Memo>(options.resume?.items.map(item => [item.slug, item]));
+    const changed = new Set<string>();
+    let cursor: MemoPageCursor = options.resume?.cursor ?? { latestUpdatedAt: 0, latestSlug: "" };
     let nextCursor: MemoPageCursor | undefined;
     let complete = false;
     let pages = 0;
@@ -71,6 +72,12 @@ export class BearerFlomoReadClient implements FlomoReadClient {
 
       for (const item of page.items) {
         bySlug.set(item.slug, item);
+        changed.add(item.slug);
+      }
+
+      for (const slug of page.deletedSlugs) {
+        bySlug.delete(slug);
+        changed.delete(slug);
       }
 
       nextCursor = page.nextCursor;
@@ -90,7 +97,7 @@ export class BearerFlomoReadClient implements FlomoReadClient {
     const items = [...bySlug.values()];
     const syncedAt = new Date().toISOString();
     return {
-      synced: items.length,
+      synced: changed.size,
       totalCached: items.length,
       pages,
       complete,
@@ -115,6 +122,7 @@ export class BearerFlomoReadClient implements FlomoReadClient {
   ): Promise<{
     items: Memo[];
     rawCount: number;
+    deletedSlugs: string[];
     nextCursor?: MemoPageCursor;
   }> {
     const endpoint = this.buildSyncEndpoint(this.config.syncEndpoint ?? DEFAULT_SYNC_ENDPOINT, cursor, pageSize);
@@ -125,6 +133,9 @@ export class BearerFlomoReadClient implements FlomoReadClient {
       items: rawItems
         .filter((item) => !isDeletedMemo(item))
         .map((item) => parseMemo(item, this.config.webBaseUrl, this.config.timezone)),
+      deletedSlugs: rawItems.filter(isDeletedMemo).flatMap(row =>
+        isRecord(row) ? pickString(row, ["slug", "memo_slug", "memo_id", "id"]) ?? [] : []
+      ),
       rawCount: rawItems.length,
       nextCursor: extractNextCursor(rawItems, this.config.timezone)
     };

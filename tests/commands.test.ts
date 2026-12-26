@@ -318,3 +318,14 @@ describe("commands", () => {
     });
   });
 });
+
+it("resumes only an explicitly selected partial cache", async () => {
+  const context = await createTrackingContext();
+  const cursor = { latestUpdatedAt: 1710000100, latestSlug: "a" };
+  await writeNoteCache(context.cachePath, {
+    syncedAt:"2026-05-02T00:00:00.000Z", complete:false, nextCursor:cursor, items:[memo("a","alpha")]
+  });
+  await runSyncCommand(context, {resume:true,json:true});
+  expect(context.calls.syncOptions).toMatchObject({ resume:{ cursor,items:[{slug:"a"}] } });
+  await expect(runSyncCommand(context, {resume:true})).rejects.toMatchObject({ code:"BAD_REQUEST" });
+});
