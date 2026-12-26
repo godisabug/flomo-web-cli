@@ -21,6 +21,10 @@ Use Node.js 20.19.0 or newer.
 - README sections between `<!-- shared: ... -->` and `<!-- /shared -->` are identical in flomo-web-cli and flomo-web-mcp (both `README.md` and `README.en.md`). Change them in both repositories and update the fingerprints in `tests/readmeShared.test.ts`.
 - Prefer small pull requests with a clear problem statement and verification notes.
 
+## Bug report summaries
+
+The issue workflow reads the current bug form. It can name known CLI commands and request missing sections using fixed text. It skips short complete reports, other issue types and duplicate comments. No issue text is sent to a model or copied into a comment. Run `node --test .github/scripts/*.test.cjs` to exercise the handler locally.
+
 ## Dependency Security
 
 - `npm run verify` checks the code only. Dependency advisories are published continuously, so they are checked separately and never block unrelated changes.
