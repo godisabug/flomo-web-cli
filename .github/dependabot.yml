@@ -24,7 +24,6 @@ updates:
     directory: /
     schedule:
       interval: monthly
-    ignore:
-      # v3 only supports the Copilot CLI provider, which summary.yml does not set up (see #9).
-      - dependency-name: actions/ai-inference
-        update-types: ["version-update:semver-major"]
+    groups:
+      actions:
+        patterns: ["*"]
