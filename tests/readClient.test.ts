@@ -175,3 +175,15 @@ describe("BearerFlomoReadClient", () => {
     });
   });
 });
+
+it("requires progress on full pages and distinguishes the page budget from the end", async () => {
+  const row = { slug: "note", content: "sample", updated_at: 1710000100 };
+  const read = new BearerFlomoReadClient(config, {
+    requestJson: async () => ({ data: [row] })
+  } as unknown as FlomoHttpClient);
+  await expect(read.syncAll({ pageSize: 1, maxPages: 2 })).rejects.toMatchObject({ code: "PARSER_FAILED" });
+  await expect(read.syncAll({ pageSize: 1, maxPages: 1 })).resolves.toMatchObject({ stopReason: "max_pages", complete: false });
+  await expect(read.syncAll({ pageSize: 2 })).resolves.toMatchObject({ stopReason: "end", complete: true });
+  Reflect.deleteProperty(row, "updated_at");
+  await expect(read.syncAll({ pageSize: 1 })).rejects.toMatchObject({ code: "PARSER_FAILED" });
+});

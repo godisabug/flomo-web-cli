@@ -74,10 +74,14 @@ export class BearerFlomoReadClient implements FlomoReadClient {
       }
 
       nextCursor = page.nextCursor;
-      if (page.rawCount === 0 || page.rawCount < pageSize || !nextCursor) {
+      if (page.rawCount < pageSize) {
         complete = true;
         nextCursor = undefined;
         break;
+      }
+
+      if (!nextCursor || (nextCursor.latestSlug === cursor.latestSlug && nextCursor.latestUpdatedAt === cursor.latestUpdatedAt)) {
+        throw new FlomoRequestError("PARSER_FAILED", "同步满页缺少可继续的游标。");
       }
 
       cursor = nextCursor;
@@ -90,6 +94,7 @@ export class BearerFlomoReadClient implements FlomoReadClient {
       totalCached: items.length,
       pages,
       complete,
+      stopReason: complete ? "end" : "max_pages",
       syncedAt,
       ...(nextCursor ? { nextCursor } : {}),
       items

@@ -31,6 +31,7 @@ export async function runSyncCommand(context: CommandContext, options: SyncComma
           synced: result.synced,
           totalCached: result.totalCached,
           pages: result.pages,
+          stopReason: result.stopReason,
           complete: result.complete,
           syncedAt: result.syncedAt,
           nextCursor: result.nextCursor

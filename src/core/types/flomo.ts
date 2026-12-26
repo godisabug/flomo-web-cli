@@ -13,6 +13,7 @@ export interface SyncNotesOptions {
 }
 
 export interface SyncNotesResult {
+  stopReason?: "end" | "max_pages";
   synced: number;
   totalCached: number;
   pages: number;
