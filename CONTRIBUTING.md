@@ -34,7 +34,9 @@ The GitHub repository contains source, tests, and maintenance files. The npm pac
 
 ## Release Publishing
 
-npm publishing is handled by `.github/workflows/publish.yml` when a `v*` tag is pushed. The workflow verifies the package, checks that the tag matches `package.json#version`, checks that the version is not already published, and then runs `npm publish --access public`.
+Pushing a `v*` tag starts [publish.yml](.github/workflows/publish.yml). The tagged commit must be on `master`. A read-only job checks the package name and exact version tag, confirms the version is unpublished, runs `npm run verify` and explicitly runs `npm run prepublishOnly` for the production dependency audit. A registry error stops the release.
+
+The publishing job alone has an OIDC token. It downloads the verified tarball by artifact ID and uses npm Trusted Publishing with lifecycle scripts disabled.
 
 Before the first automated release, configure npm Trusted Publishing for this package:
 
