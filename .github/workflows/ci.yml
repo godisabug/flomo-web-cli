@@ -37,9 +37,7 @@ jobs:
         uses: godisabug/workflows/lint-workflows@90e44cc252fdfbefff65a39ec4b317c5f0001ca2 # v1.1.1
       - name: Check CI scripts
         if: matrix.node-version == '24.x'
-        run: |
-          shellcheck .github/scripts/*.sh
-          node --test .github/scripts/*.test.cjs
+        run: shellcheck .github/scripts/*.sh
       - name: Install locked dependencies without an extra prepare build
         run: npm ci --ignore-scripts --no-audit --no-fund --prefer-offline
       - name: Verify in UTC

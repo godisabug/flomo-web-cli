@@ -27,7 +27,7 @@ Every PR update and push to `master` runs `npm run verify` in UTC on Node.js 20.
 
 ## Bug report summaries
 
-The issue workflow reads the current bug form. It can name known CLI commands and request missing sections using fixed text. It skips short complete reports, other issue types and duplicate comments. No issue text is sent to a model or copied into a comment. Run `node --test .github/scripts/*.test.cjs` to exercise the handler locally.
+The issue workflow reads the current bug form. It can name known CLI commands and request missing sections using fixed text. It skips short complete reports, other issue types and duplicate comments. No issue text is sent to a model or copied into a comment. Run `npm test -- tests/issueSummary.test.mjs` to exercise the handler locally.
 
 ## Dependency Security
 

@@ -1,6 +1,8 @@
-const { test } = require("node:test");
-const assert = require("node:assert/strict");
-const { summarize, comment } = require("./issue-summary.cjs");
+import assert from "node:assert/strict";
+import { test } from "vitest";
+import handler from "../.github/scripts/issue-summary.cjs";
+
+const { summarize, comment } = handler;
 
 function form(version = "_No response_", steps = "Run `flomo-web sync`") {
   return [
