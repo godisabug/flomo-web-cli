@@ -61,7 +61,7 @@ export class BearerFlomoReadClient implements FlomoReadClient {
     const bySlug = new Map<string, Memo>(options.resume?.items.map(item => [item.slug, item]));
     const changed = new Set<string>();
     let cursor: MemoPageCursor = options.resume?.cursor ?? { latestUpdatedAt: 0, latestSlug: "" };
-    // A partial walk can span several CLI invocations. Old caches only know the last cursor.
+    // A partial walk can span several CLI invocations. Keep page boundaries even if the corresponding memo was deleted.
     const visited = new Map<string, MemoPageCursor>();
     for (const prior of options.resume?.visitedCursors ?? []) visited.set(cursorKey(prior), prior);
     visited.set(cursorKey(cursor), cursor);

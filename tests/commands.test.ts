@@ -323,9 +323,22 @@ it("resumes only an explicitly selected partial cache", async () => {
   const context = await createTrackingContext();
   const cursor = { latestUpdatedAt: 1710000100, latestSlug: "a" };
   await writeNoteCache(context.cachePath, {
-    syncedAt:"2026-05-02T00:00:00.000Z", complete:false, nextCursor:cursor, items:[memo("a","alpha")]
+    syncedAt:"2026-05-02T00:00:00.000Z", complete:false, nextCursor:cursor, visitedCursors: [cursor], items:[memo("a","alpha")]
   });
   await runSyncCommand(context, {resume:true,json:true});
   expect(context.calls.syncOptions).toMatchObject({ resume:{ cursor,items:[{slug:"a"}] } });
   await expect(runSyncCommand(context, {resume:true})).rejects.toMatchObject({ code:"BAD_REQUEST" });
+});
+
+it("leaves a legacy partial cache readable but requires a fresh sync before resuming", async () => {
+  const context = await createTrackingContext();
+  const previous = await writeNoteCache(context.cachePath, {
+    syncedAt: "2026-05-02T00:00:00.000Z",
+    complete: false,
+    nextCursor: { latestUpdatedAt: 1710000100, latestSlug: "b" },
+    items: [memo("a", "fixture"), memo("b", "fixture")]
+  });
+  await expect(runSyncCommand(context, { resume: true })).rejects.toMatchObject({ code: "BAD_REQUEST" });
+  expect(context.calls.syncOptions).toBeUndefined();
+  expect(await readNoteCache(context.cachePath)).toEqual(previous);
 });

@@ -17,6 +17,9 @@ export async function runSyncCommand(context: CommandContext, options: SyncComma
   if (previous && (previous.complete || !previous.nextCursor)) {
     throw new FlomoRequestError("BAD_REQUEST", "当前缓存没有待续读的分页。");
   }
+  if (previous && !previous.visitedCursors?.length) {
+    throw new FlomoRequestError("BAD_REQUEST", "旧缓存缺少分页历史，请先运行 flomo-web sync 重新同步。");
+  }
   const result = await context.readClient.syncAll({
     ...(previous?.nextCursor ? {
       resume: { cursor: previous.nextCursor, visitedCursors: previous.visitedCursors, items: previous.items }

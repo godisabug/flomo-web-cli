@@ -9,7 +9,7 @@
 ### Sync and cache
 
 - Use `sync --resume` after `max_pages` on the same account. Full pages with missing or repeated cursors fail without replacing the previous cache, including cycles across resumptions. A short page ends the sync.
-- Numeric strings in seconds or milliseconds now yield ISO dates. Missing update times and invalid dates stay empty. Run `flomo-web sync` once to refresh existing timestamps. Older clients cannot read partial caches with cursor history. Start a fresh sync if downgrading.
+- Numeric strings in seconds or milliseconds now yield ISO dates. Missing update times and invalid dates stay empty. Run `flomo-web sync` once to refresh existing timestamps. Older partial caches remain readable but require a fresh sync before resuming. Older clients cannot read partial caches with cursor history. Start a fresh sync if downgrading.
 
 ### Maintenance
 
