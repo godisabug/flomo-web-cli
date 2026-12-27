@@ -1,6 +1,6 @@
 {
   "name": "flomo-web-cli",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "type": "module",
   "description": "Third-party flomo command line tool based on flomo Web session credentials.",
   "license": "MIT",
@@ -44,10 +44,10 @@
     "verify": "npm run typecheck && npm run typecheck:test && npm test && npm run build && npm run smoke"
   },
   "engines": {
-    "node": ">=20.19.0"
+    "node": ">=22.12.0"
   },
   "dependencies": {
-    "commander": "^14.0.3",
+    "commander": "^15.1.0",
     "dotenv": "^18.0.4",
     "zod": "^4.6.5"
   },
@@ -55,6 +55,6 @@
     "@types/node": "^22.13.0",
     "tsx": "^4.19.2",
     "typescript": "^7.0.2",
-    "vitest": "^4.1.5"
+    "vitest": "^5.1.2"
   }
 }

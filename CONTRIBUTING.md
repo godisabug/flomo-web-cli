@@ -10,7 +10,7 @@ npm run build
 npm run verify
 ```
 
-Use Node.js 20.19.0 or newer.
+Use Node.js 22.12.0 or newer.
 
 ## Development Workflow
 
@@ -23,7 +23,7 @@ Use Node.js 20.19.0 or newer.
 
 ## Pull request checks
 
-Every PR update and push to `master` runs `npm run verify` in UTC on Node.js 20.19.0, 22, 24 and 26. Node.js 24 also checks the package contents and workflow files. It reruns the tests in Asia/Shanghai. Node.js 26 reruns them in America/New_York to cover a host with daylight saving time. New PR updates supersede older CI runs for that PR. Manual reruns and default-branch runs stay independent.
+Every PR update and push to `master` runs `npm run verify` in UTC on Node.js 22.12.0, 22, 24 and 26. Node.js 24 also checks the package contents and workflow files. It reruns the tests in Asia/Shanghai. Node.js 26 reruns them in America/New_York to cover a host with daylight saving time. New PR updates supersede older CI runs for that PR. Manual reruns and default-branch runs stay independent.
 
 ## Bug report summaries
 
