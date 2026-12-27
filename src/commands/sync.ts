@@ -17,8 +17,13 @@ export async function runSyncCommand(context: CommandContext, options: SyncComma
   if (previous && (previous.complete || !previous.nextCursor)) {
     throw new FlomoRequestError("BAD_REQUEST", "当前缓存没有待续读的分页。");
   }
+  if (previous && !previous.visitedCursors?.length) {
+    throw new FlomoRequestError("BAD_REQUEST", "旧缓存缺少分页历史，请先运行 flomo-web sync 重新同步。");
+  }
   const result = await context.readClient.syncAll({
-    ...(previous?.nextCursor ? { resume: { cursor: previous.nextCursor, items: previous.items } } : {}),
+    ...(previous?.nextCursor ? {
+      resume: { cursor: previous.nextCursor, visitedCursors: previous.visitedCursors, items: previous.items }
+    } : {}),
     pageSize: options.pageSize,
     maxPages: options.maxPages
   });
@@ -27,6 +32,7 @@ export async function runSyncCommand(context: CommandContext, options: SyncComma
     syncedAt: result.syncedAt,
     complete: result.complete,
     ...(result.nextCursor ? { nextCursor: result.nextCursor } : {}),
+    visitedCursors: result.visitedCursors,
     items: result.items
   });
 

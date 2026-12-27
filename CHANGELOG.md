@@ -2,6 +2,21 @@
 
 ## [Unreleased]
 
+## 0.3.0
+
+### Breaking changes
+
+- Starting with 0.3.0, flomo-web requires Node.js 22.12.0 or newer. Older runtimes exit with status 1 and an upgrade message on stderr, including in scripts. Upgrade Node.js or keep using `flomo-web-cli@0.2`.
+
+### Sync and cache
+
+- Use `sync --resume` after `max_pages` on the same account. Full pages with missing or repeated cursors fail without replacing the previous cache, including cycles across resumptions. A short page ends the sync.
+- Numeric strings in seconds or milliseconds now yield ISO dates. Missing update times and invalid dates stay empty. Run `flomo-web sync` once to refresh existing timestamps. Older partial caches remain readable but require a fresh sync before resuming. Older clients cannot read partial caches with cursor history. Start a fresh sync if downgrading.
+
+### Maintenance
+
+- Upgrade Commander to 15 and Vitest to 5.
+
 ## 0.2.1
 
 ### Deprecated

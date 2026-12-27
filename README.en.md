@@ -31,7 +31,7 @@ See [Getting Authorization](#getting-authorization) for how to get the `Authoriz
 
 <!-- shared: kept identical in flomo-web-cli and flomo-web-mcp; update both -->
 
-- Node.js 20.19.0 or newer (ships with npm / npx). Node.js 20 reached end-of-life in April 2026, and **0.3.0 will require Node.js 22.12 or newer**; running on Node.js 20 prints an upgrade notice.
+- Version 0.3.0 and later require Node.js 22.12.0 or newer (includes npm / npx). Check the Node.js runtime used by your launcher before upgrading.
 - Your own flomo Web session `Authorization` value; see [Getting Authorization](#getting-authorization). flomo Pro is not required.
 
 <!-- /shared -->
@@ -151,6 +151,8 @@ flomo-web sync --page-size 200 --max-pages 50
 flomo-web sync --resume  # After max_pages, same account only. Start fresh after changing accounts.
 flomo-web sync --json
 ```
+
+Check `stats.stopReason`. A value of `end` means the sync reached the end. After `max_pages`, resume only with the same account. The CLI cannot verify cache ownership and can mix accounts if you resume after switching. Older partial caches remain readable but lack cursor history, so start a fresh sync before resuming. Run `flomo-web sync` after upgrading to refresh timestamps and after switching accounts. A missing or repeated cursor on a full page returns `PARSER_FAILED` and preserves the previous cache.
 
 ```bash
 flomo-web get memo-slug

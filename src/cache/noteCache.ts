@@ -13,6 +13,7 @@ export interface NoteCache {
   syncedAt: string;
   complete: boolean;
   nextCursor?: MemoPageCursor;
+  visitedCursors?: MemoPageCursor[];
   items: Memo[];
 }
 
@@ -59,6 +60,7 @@ const NoteCacheSchema = z
     syncedAt: z.string(),
     complete: z.boolean(),
     nextCursor: MemoPageCursorSchema.optional(),
+    visitedCursors: z.array(MemoPageCursorSchema).optional(),
     items: z.array(MemoSchema)
   })
   .strict();

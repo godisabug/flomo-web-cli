@@ -55,7 +55,7 @@ export function parseMemo(raw: unknown, webBaseUrl: string, timezone = "Asia/Sha
 
   const content = looksLikeHtml(contentSource) ? htmlToText(contentSource) : normalizeMemoText(contentSource);
   const createdAt = normalizeDate(raw.created_at ?? raw.createdAt ?? raw.created_time ?? raw.created, timezone) ?? "";
-  const updatedAt = normalizeDate(raw.updated_at ?? raw.updatedAt ?? raw.updated_time ?? raw.modified_at ?? raw.modified, timezone) ?? createdAt;
+  const updatedAt = memoUpdatedAt(raw, timezone);
   const apiTags = normalizeTags([raw.tags, raw.tag_list, raw.tag_names, raw.labels]);
   const inlineTags = extractInlineTags(content);
   const tags = normalizeTags([...apiTags, ...inlineTags]);
@@ -171,15 +171,22 @@ function normalizeMemoFile(value: unknown, sourceKey: string): MemoFile | undefi
   return Object.keys(file).length > 0 ? file : undefined;
 }
 
+export function memoUpdatedAt(raw: Record<string, unknown>, timezone: string): string {
+  const updated = raw.updated_at ?? raw.updatedAt ?? raw.updated_time ?? raw.modified_at ?? raw.modified;
+  return normalizeDate(updated, timezone) ?? "";
+}
+
 function normalizeDate(value: unknown, timezone: string): string | undefined {
+  if (typeof value === "string" && value.trim() && Number.isFinite(Number(value))) value = Number(value);
   if (typeof value === "string" && value.trim()) {
     const parsed = parseDateTimeInTimeZone(value, timezone);
-    return Number.isFinite(parsed) ? new Date(parsed).toISOString() : value;
+    return Number.isFinite(parsed) ? new Date(parsed).toISOString() : undefined;
   }
 
   if (typeof value === "number" && Number.isFinite(value)) {
     const millis = value < 1_000_000_000_000 ? value * 1000 : value;
-    return new Date(millis).toISOString();
+    const date = new Date(millis);
+    return Number.isFinite(date.getTime()) ? date.toISOString() : undefined;
   }
 
   return undefined;

@@ -31,7 +31,7 @@ flomo-web list --limit 5
 
 <!-- shared: 与 flomo-web-cli / flomo-web-mcp 共用，修改时两个仓库同步 -->
 
-- Node.js 20.19.0 或更高版本（自带 npm / npx）。Node.js 20 已于 2026 年 4 月停止维护，**0.3.0 起将需要 Node.js 22.12 或更高版本**；在 Node.js 20 上运行时会看到升级提示。
+- 0.3.0 起需要 Node.js 22.12.0 或更高版本（自带 npm / npx）。升级前请检查实际启动程序的 Node.js 版本。
 - 你自己的 flomo Web 登录态 `Authorization`，获取方法见[获取 Authorization](#获取-authorization)。不需要 flomo Pro。
 
 <!-- /shared -->
@@ -151,6 +151,8 @@ flomo-web sync --page-size 200 --max-pages 50
 flomo-web sync --resume  # 仅在 max_pages 后续读同一账号的缓存，切换账号后请重新同步
 flomo-web sync --json
 ```
+
+查看 `stats.stopReason`。返回 `end` 表示已读尽，`max_pages` 表示只完成部分同步。升级后先运行一次 `flomo-web sync` 刷新时间字段。满页游标缺失或重复会报 `PARSER_FAILED` 并保留旧缓存。CLI 不校验缓存所属账号。切换账号后请先重新同步，避免混合两个账号的数据。旧版部分缓存仍可读取，但缺少分页历史，须重新同步后才能续读。
 
 ```bash
 flomo-web get memo-slug

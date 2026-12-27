@@ -1,9 +1,8 @@
 import type { RuntimeConfig } from "../../config/env.js";
 import { FlomoRequestError } from "../errors.js";
 import type { Memo } from "../models/memo.js";
-import { parseMemo } from "../parsers/memoParser.js";
+import { memoUpdatedAt, parseMemo } from "../parsers/memoParser.js";
 import type { FlomoReadClient, MemoPageCursor, SyncNotesOptions, SyncNotesResult } from "../types/flomo.js";
-import { parseDateTimeInTimeZone } from "../utils/time.js";
 import { appendQueryString, buildFlomoWebQuery, getFlomoTz } from "./flomoWeb.js";
 import type { FlomoHttpClient } from "./http.js";
 
@@ -62,6 +61,10 @@ export class BearerFlomoReadClient implements FlomoReadClient {
     const bySlug = new Map<string, Memo>(options.resume?.items.map(item => [item.slug, item]));
     const changed = new Set<string>();
     let cursor: MemoPageCursor = options.resume?.cursor ?? { latestUpdatedAt: 0, latestSlug: "" };
+    // A partial walk can span several CLI invocations. Keep page boundaries even if the corresponding memo was deleted.
+    const visited = new Map<string, MemoPageCursor>();
+    for (const prior of options.resume?.visitedCursors ?? []) visited.set(cursorKey(prior), prior);
+    visited.set(cursorKey(cursor), cursor);
     let nextCursor: MemoPageCursor | undefined;
     let complete = false;
     let pages = 0;
@@ -87,11 +90,12 @@ export class BearerFlomoReadClient implements FlomoReadClient {
         break;
       }
 
-      if (!nextCursor || (nextCursor.latestSlug === cursor.latestSlug && nextCursor.latestUpdatedAt === cursor.latestUpdatedAt)) {
+      if (!nextCursor || visited.has(cursorKey(nextCursor))) {
         throw new FlomoRequestError("PARSER_FAILED", "同步满页缺少可继续的游标。");
       }
 
       cursor = nextCursor;
+      visited.set(cursorKey(cursor), cursor);
     }
 
     const items = [...bySlug.values()];
@@ -103,7 +107,7 @@ export class BearerFlomoReadClient implements FlomoReadClient {
       complete,
       stopReason: complete ? "end" : "max_pages",
       syncedAt,
-      ...(nextCursor ? { nextCursor } : {}),
+      ...(nextCursor ? { nextCursor, visitedCursors: [...visited.values()] } : {}),
       items
     };
   }
@@ -240,6 +244,10 @@ function isDeletedMemo(raw: unknown): boolean {
   return deletedAt !== null && deletedAt !== undefined && String(deletedAt).trim() !== "";
 }
 
+function cursorKey(cursor: MemoPageCursor): string {
+  return JSON.stringify([cursor.latestUpdatedAt, cursor.latestSlug]);
+}
+
 function extractNextCursor(rawItems: unknown[], timezone: string): MemoPageCursor | undefined {
   const raw = rawItems.at(-1);
   if (!isRecord(raw)) {
@@ -247,11 +255,8 @@ function extractNextCursor(rawItems: unknown[], timezone: string): MemoPageCurso
   }
 
   const latestSlug = pickString(raw, ["slug", "memo_slug", "memo_id", "id"]);
-  const latestUpdatedAt = pickUnixSeconds(
-    raw.updated_at ?? raw.updatedAt ?? raw.updated_time ?? raw.modified_at ?? raw.modified,
-    timezone
-  );
-  if (!latestSlug || latestUpdatedAt === undefined) {
+  const latestUpdatedAt = Math.trunc(Date.parse(memoUpdatedAt(raw, timezone)) / 1000);
+  if (!latestSlug || !Number.isFinite(latestUpdatedAt)) {
     return undefined;
   }
 
@@ -270,26 +275,6 @@ function pickString(record: Record<string, unknown>, keys: string[]): string | u
 
     if (typeof value === "number" && Number.isFinite(value)) {
       return String(value);
-    }
-  }
-
-  return undefined;
-}
-
-function pickUnixSeconds(value: unknown, timezone: string): number | undefined {
-  if (typeof value === "number" && Number.isFinite(value)) {
-    return value < 1_000_000_000_000 ? Math.trunc(value) : Math.trunc(value / 1000);
-  }
-
-  if (typeof value === "string" && value.trim()) {
-    const numeric = Number(value);
-    if (Number.isFinite(numeric)) {
-      return pickUnixSeconds(numeric, timezone);
-    }
-
-    const parsed = parseDateTimeInTimeZone(value, timezone);
-    if (Number.isFinite(parsed)) {
-      return Math.trunc(parsed / 1000);
     }
   }
 

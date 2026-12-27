@@ -1,3 +1,8 @@
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { runSyncCommand } from "../src/commands/sync.js";
+import { readNoteCache } from "../src/cache/noteCache.js";
 import { describe, expect, it } from "vitest";
 import { BearerFlomoReadClient, filterMemos } from "../src/core/clients/flomoReadClient.js";
 import type { FlomoHttpClient } from "../src/core/clients/http.js";
@@ -202,4 +207,59 @@ it("resumes a bounded sync at its last raw row and retains the first page", asyn
   const second = await client.syncAll({pageSize:2,resume:{cursor:first.nextCursor!,items:first.items}});
   expect(second.stopReason).toBe("end");
   expect(second.items.map(m=>m.slug)).toEqual(["first","second"]);
+});
+
+it("normalizes epoch strings and leaves missing or out-of-range dates unknown", async () => {
+  const client = new BearerFlomoReadClient(config, {
+    requestJson: async () => ({ data: [
+      { slug: "epoch", content: "fixture", created_at: "1710000000", updated_at: "1710000100123" },
+      { slug: "missing", content: "fixture", created_at: 1710000000 },
+      { slug: "invalid", content: "fixture", created_at: "invalid", updated_at: "9999999999999999" }
+    ] })
+  } as unknown as FlomoHttpClient);
+  const { items } = await client.syncAll();
+  expect(items).toMatchObject([
+    { createdAt: "2024-03-09T16:00:00.000Z", updatedAt: "2024-03-09T16:01:40.123Z" },
+    { createdAt: "2024-03-09T16:00:00.000Z", updatedAt: "" },
+    { createdAt: "", updatedAt: "" }
+  ]);
+});
+
+it("rejects an out-of-range timestamp on a full page before issuing another request", async () => {
+  let requests = 0;
+  const client = new BearerFlomoReadClient(config, {
+    requestJson: async () => {
+      requests++;
+      return { data: [{ slug: "invalid", content: "fixture", updated_at: "9999999999999999" }] };
+    }
+  } as unknown as FlomoHttpClient);
+  await expect(client.syncAll({ pageSize: 1, maxPages: 1 })).rejects.toMatchObject({ code: "PARSER_FAILED" });
+  expect(requests).toBe(1);
+});
+
+it("preserves a partial disk cache on a cursor cycle across separate sync invocations", async ({ onTestFinished }) => {
+  const dir = await mkdtemp(join(tmpdir(), "flomo-cycle-"));
+  onTestFinished(() => rm(dir, { recursive: true, force: true }));
+  const cachePath = join(dir, "notes.json");
+  const sync = (slug: string, updated_at?: number, resume = true, pageSize = 1) => {
+    const readClient = new BearerFlomoReadClient(config, {
+      requestJson: async () => ({ data: [{ slug, updated_at, content: "fixture" }] })
+    } as unknown as FlomoHttpClient);
+    return runSyncCommand({
+      cachePath, configPath: join(dir, "config.json"), timezone: config.timezone, readClient,
+      writeClient: { create: async () => { throw new Error("Unexpected write"); } }
+    }, { resume, pageSize, maxPages: 1, json: true });
+  };
+  await sync("a", 300, false);
+  await sync("b", 300);
+  const partial = await sync("c", 100);
+  expect(JSON.parse(partial.stdout).stats).toMatchObject({ stopReason: "max_pages", totalCached: 3 });
+  const original = await readFile(cachePath, "utf8");
+  for (const [slug, time] of [["missing", undefined], ["c", 100], ["a", 300]] as const) {
+    await expect(sync(slug, time)).rejects.toMatchObject({ code: "PARSER_FAILED" });
+    expect(await readFile(cachePath, "utf8") === original).toBe(true);
+  }
+  const end = await sync("last", undefined, true, 2);
+  expect(JSON.parse(end.stdout).stats).toMatchObject({ complete: true, stopReason: "end", totalCached: 4 });
+  expect((await readNoteCache(cachePath)).nextCursor).toBeUndefined();
 });
