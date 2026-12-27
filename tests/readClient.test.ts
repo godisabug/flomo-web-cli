@@ -203,3 +203,31 @@ it("resumes a bounded sync at its last raw row and retains the first page", asyn
   expect(second.stopReason).toBe("end");
   expect(second.items.map(m=>m.slug)).toEqual(["first","second"]);
 });
+
+it("normalizes epoch strings and leaves missing or out-of-range dates unknown", async () => {
+  const client = new BearerFlomoReadClient(config, {
+    requestJson: async () => ({ data: [
+      { slug: "epoch", content: "fixture", created_at: "1710000000", updated_at: "1710000100123" },
+      { slug: "missing", content: "fixture", created_at: 1710000000 },
+      { slug: "invalid", content: "fixture", created_at: "invalid", updated_at: "9999999999999999" }
+    ] })
+  } as unknown as FlomoHttpClient);
+  const { items } = await client.syncAll();
+  expect(items).toMatchObject([
+    { createdAt: "2024-03-09T16:00:00.000Z", updatedAt: "2024-03-09T16:01:40.123Z" },
+    { createdAt: "2024-03-09T16:00:00.000Z", updatedAt: "" },
+    { createdAt: "", updatedAt: "" }
+  ]);
+});
+
+it("rejects an out-of-range timestamp on a full page before issuing another request", async () => {
+  let requests = 0;
+  const client = new BearerFlomoReadClient(config, {
+    requestJson: async () => {
+      requests++;
+      return { data: [{ slug: "invalid", content: "fixture", updated_at: "9999999999999999" }] };
+    }
+  } as unknown as FlomoHttpClient);
+  await expect(client.syncAll({ pageSize: 1, maxPages: 1 })).rejects.toMatchObject({ code: "PARSER_FAILED" });
+  expect(requests).toBe(1);
+});
