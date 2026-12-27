@@ -152,6 +152,8 @@ flomo-web sync --resume  # 仅在 max_pages 后续读同一账号的缓存，切
 flomo-web sync --json
 ```
 
+查看 `stats.stopReason`。返回 `end` 表示已读尽，`max_pages` 表示只完成部分同步。升级后先运行一次 `flomo-web sync` 刷新时间字段。满页游标缺失或重复会报 `PARSER_FAILED` 并保留旧缓存。只有同一账号才能续读，切换账号后请先重新同步。
+
 ```bash
 flomo-web get memo-slug
 flomo-web get memo-slug --scope all

@@ -152,6 +152,8 @@ flomo-web sync --resume  # After max_pages, same account only. Start fresh after
 flomo-web sync --json
 ```
 
+Check `stats.stopReason`. A value of `end` means the sync reached the end. After `max_pages`, resume only with the same account. Run `flomo-web sync` after upgrading to refresh timestamps and after switching accounts. A missing or repeated cursor on a full page returns `PARSER_FAILED` and preserves the previous cache.
+
 ```bash
 flomo-web get memo-slug
 flomo-web get memo-slug --scope all

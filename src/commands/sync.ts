@@ -18,7 +18,9 @@ export async function runSyncCommand(context: CommandContext, options: SyncComma
     throw new FlomoRequestError("BAD_REQUEST", "当前缓存没有待续读的分页。");
   }
   const result = await context.readClient.syncAll({
-    ...(previous?.nextCursor ? { resume: { cursor: previous.nextCursor, items: previous.items } } : {}),
+    ...(previous?.nextCursor ? {
+      resume: { cursor: previous.nextCursor, visitedCursors: previous.visitedCursors, items: previous.items }
+    } : {}),
     pageSize: options.pageSize,
     maxPages: options.maxPages
   });
@@ -27,6 +29,7 @@ export async function runSyncCommand(context: CommandContext, options: SyncComma
     syncedAt: result.syncedAt,
     complete: result.complete,
     ...(result.nextCursor ? { nextCursor: result.nextCursor } : {}),
+    visitedCursors: result.visitedCursors,
     items: result.items
   });
 

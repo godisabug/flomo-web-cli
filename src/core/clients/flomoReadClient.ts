@@ -61,6 +61,10 @@ export class BearerFlomoReadClient implements FlomoReadClient {
     const bySlug = new Map<string, Memo>(options.resume?.items.map(item => [item.slug, item]));
     const changed = new Set<string>();
     let cursor: MemoPageCursor = options.resume?.cursor ?? { latestUpdatedAt: 0, latestSlug: "" };
+    // A partial walk can span several CLI invocations. Old caches only know the last cursor.
+    const visited = new Map<string, MemoPageCursor>();
+    for (const prior of options.resume?.visitedCursors ?? []) visited.set(cursorKey(prior), prior);
+    visited.set(cursorKey(cursor), cursor);
     let nextCursor: MemoPageCursor | undefined;
     let complete = false;
     let pages = 0;
@@ -86,11 +90,12 @@ export class BearerFlomoReadClient implements FlomoReadClient {
         break;
       }
 
-      if (!nextCursor || (nextCursor.latestSlug === cursor.latestSlug && nextCursor.latestUpdatedAt === cursor.latestUpdatedAt)) {
+      if (!nextCursor || visited.has(cursorKey(nextCursor))) {
         throw new FlomoRequestError("PARSER_FAILED", "同步满页缺少可继续的游标。");
       }
 
       cursor = nextCursor;
+      visited.set(cursorKey(cursor), cursor);
     }
 
     const items = [...bySlug.values()];
@@ -102,7 +107,7 @@ export class BearerFlomoReadClient implements FlomoReadClient {
       complete,
       stopReason: complete ? "end" : "max_pages",
       syncedAt,
-      ...(nextCursor ? { nextCursor } : {}),
+      ...(nextCursor ? { nextCursor, visitedCursors: [...visited.values()] } : {}),
       items
     };
   }
@@ -237,6 +242,10 @@ function isDeletedMemo(raw: unknown): boolean {
 
   const deletedAt = raw.deleted_at;
   return deletedAt !== null && deletedAt !== undefined && String(deletedAt).trim() !== "";
+}
+
+function cursorKey(cursor: MemoPageCursor): string {
+  return JSON.stringify([cursor.latestUpdatedAt, cursor.latestSlug]);
 }
 
 function extractNextCursor(rawItems: unknown[], timezone: string): MemoPageCursor | undefined {

@@ -112,6 +112,7 @@ async function loadRandomMemoSource(context: CommandContext, noSync: boolean): P
     syncedAt: syncResult.syncedAt,
     complete: syncResult.complete,
     ...(syncResult.nextCursor ? { nextCursor: syncResult.nextCursor } : {}),
+    visitedCursors: syncResult.visitedCursors,
     items: syncResult.items
   });
 
