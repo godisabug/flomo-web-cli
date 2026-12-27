@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## 0.3.0
+
 ### Breaking changes
 
 - Starting with 0.3.0, flomo-web requires Node.js 22.12.0 or newer. Older runtimes exit with status 1 and an upgrade message on stderr, including in scripts. Upgrade Node.js or keep using `flomo-web-cli@0.2`.
